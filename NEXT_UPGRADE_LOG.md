@@ -100,3 +100,82 @@ Skipped / to revisit:
 
 Checks: `next build` passes, `tsc --noEmit` clean, `next lint` shows the same
 3 `<img>` warnings, `next dev` serves the home page (200).
+
+## 15.5.29 -> 16.5.0 (latest stable)
+
+Guide: https://nextjs.org/docs/app/guides/upgrading/version-16 (also shipped
+in `node_modules/next/dist/docs/app/guides/upgrading/version-16.md`).
+
+Versions: `next` 16.5.0, `eslint-config-next` 16.5.0, `eslint` 8.57.1 -> 9.39.5.
+React was already on 19.3.1 (latest) from the previous step. Added `.nvmrc`
+(`22`); Next 16 needs Node >= 20.9.
+
+Breaking changes hit:
+
+1. **`middleware` is renamed to `proxy`.** `src/middleware.ts` ->
+   `src/proxy.ts` (contents unchanged; Clerk's default export works as-is).
+   The `middleware-to-proxy` codemod did not pick the file up, so it was
+   renamed by hand. Proxy always runs on the Node.js runtime, not edge.
+2. **`next lint` is removed** and `next build` no longer lints. The
+   `next-lint-to-eslint-cli` codemod changed the `lint` script to `eslint .`
+   and bumped ESLint to 9. Its generated config needed manual cleanup:
+   `.eslintrc.json` is replaced by a flat config in `eslint.config.mjs`
+   (`eslint-config-next/core-web-vitals`).
+3. **Turbopack is the default bundler** for `dev` and `build`. It is stricter
+   than webpack: the build failed on an unused
+   `import { revalidatePath } from "next/cache"` in the client component
+   `src/app/inventory/page.tsx` (server-only API in a `"use client"` file).
+   Removed the unused import.
+4. **tsconfig:** Next now requires `"jsx": "react-jsx"` and adds
+   `.next/dev/types/**/*.ts` to `include` (dev and build use separate output
+   directories). Applied both.
+
+New lint finding (not fixed):
+
+- `eslint-config-next` 16 turns on the React Compiler lint rules.
+  `react-hooks/set-state-in-effect` reports an **error** on the search effect
+  in `src/app/inventory/page.tsx` (line ~113, `updateSearchResults(...)`
+  inside `useEffect`). That code predates the upgrade, so the rule is set to
+  `warn` in `eslint.config.mjs` instead of refactoring the search logic here.
+  Follow-up: derive the filtered results with `useMemo` and put the rule back
+  to its default.
+
+Skipped / to revisit:
+
+- **`AGENTS.md`:** `next dev` on 16 writes an `AGENTS.md` at the repo root
+  (pointers to the bundled docs for AI coding tools) and re-creates it if
+  deleted. It is left **uncommitted** on this branch. The team should either
+  commit it or set `agentRules: false` (and `experimental.agentUpgrade: false`)
+  in `next.config.js`.
+- **Clerk 7** is available (`@clerk/nextjs` 7.10.12). Staying on 6.39.10,
+  which officially supports Next 16; pnpm reports two deprecated Clerk
+  sub-packages (`@clerk/clerk-react`, `@clerk/types`) that go away with 7.
+- **ESLint 10** is available and supported by `eslint-config-next` >= 16.4;
+  ESLint 9 is flagged as no longer supported. Not bumped here.
+- Signed-out, non-page requests to protected routes (e.g. `/list-items`) now
+  get a 307 to the Clerk sign-in page again (on 15 they got a 404). Page
+  navigations redirect as before.
+- Still not checked in a signed-in browser session: sign-in, inventory
+  search/filter, item detail/edit, tag editing, image upload/delete (the last
+  needs the R2 env vars).
+- `next/image` defaults changed in 16 (`qualities`, `imageSizes`,
+  `minimumCacheTTL`, no local-IP sources). We don't set `quality` or use
+  query strings on local images, so nothing was needed; item images from R2
+  should still be eyeballed once.
+- Pre-existing warnings left alone: 3 `<img>` lint warnings, `aws-sdk` v2
+  end-of-support notice, outdated `caniuse-lite`.
+
+Checks: `next build` (Turbopack) passes, `tsc --noEmit` clean, `eslint .`
+exits 0 (4 warnings), `next dev` serves the home page.
+
+## Final versions
+
+| Package | Before | After |
+| --- | --- | --- |
+| next | 13.5.5 | 16.5.0 |
+| react / react-dom | 18.2.0 | 19.3.1 |
+| eslint-config-next | 13.5.5 | 16.5.0 |
+| @clerk/nextjs | 4.30.0 | 6.39.10 |
+| eslint | 8.51.0 | 9.39.5 |
+| lucide-react | 0.365.0 | 0.577.0 |
+| @types/react | 18 | 19 |

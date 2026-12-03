@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "eslint ."
   },
   "dependencies": {
     "@clerk/nextjs": "^6.39.10",
@@ -18,7 +18,7 @@
     "dotenv": "^16.3.1",
     "drizzle-orm": "^0.30.9",
     "lucide-react": "^0.577.0",
-    "next": "^15.5.29",
+    "next": "^16.5.0",
     "pg": "^8.11.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -32,8 +32,8 @@
     "@types/react-dom": "^19.3.0",
     "autoprefixer": "^10",
     "drizzle-kit": "^0.24.0",
-    "eslint": "^8.57.1",
-    "eslint-config-next": "15.5.29",
+    "eslint": "^9",
+    "eslint-config-next": "16.5.0",
     "postcss": "^8",
     "prettier": "3.1.0",
     "tailwindcss": "^3",

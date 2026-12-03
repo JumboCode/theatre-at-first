@@ -8,7 +8,6 @@ import { SelectItem } from "@/db/schema";
 
 import Header from "@/components/header";
 import Footer from "@/components/footer";
-import { revalidatePath } from "next/cache";
 import { revalidatePaths } from "../actions";
 
 async function getTableData(): Promise<SelectItem[]> {
