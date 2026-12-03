@@ -1,47 +1,32 @@
-import { authMiddleware } from "@clerk/nextjs";
+import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 
-export default authMiddleware({
-    // Routes that can be accessed while signed out
-    //trying to have test-comments page not publically accessable
-    publicRoutes: [
-        "/api",
-        "/collection-filter-test",
-        "/CollectionViewSandbox",
-        "/comments",
-        "/item",
-        "/item-detail-test",
-        "/itemInputSandbox",
-        "/preview",
-        "/resizeableSandbox",
-        "/tag-dropdown-test",
-        "/test-grid",
-        "/user-summary",
-        "/userSandbox",
-        "/",
-    ],
-    // Routes that can always be accessed, and have
-    // no authentication information
-    ignoredRoutes: [
-        "/api",
-        "/collection-filter-test",
-        "/CollectionViewSandbox",
-        "/comments",
-        "/item",
-        "/item-detail-test",
-        "/itemInputSandbox",
-        "/preview",
-        "/resizeableSandbox",
-        "/tag-dropdown-test",
-        "/test-grid",
-        "/user-summary",
-        "/userSandbox",
-        "/",
-    ],
+// Routes that can be accessed while signed out. Every other route requires
+// a signed-in user.
+const isPublicRoute = createRouteMatcher([
+    "/api",
+    "/collection-filter-test",
+    "/CollectionViewSandbox",
+    "/comments",
+    "/item",
+    "/item-detail-test",
+    "/itemInputSandbox",
+    "/preview",
+    "/resizeableSandbox",
+    "/tag-dropdown-test",
+    "/test-grid",
+    "/user-summary",
+    "/userSandbox",
+    "/",
+]);
+
+export default clerkMiddleware(async (auth, request) => {
+    if (!isPublicRoute(request)) {
+        await auth.protect();
+    }
 });
 
 export const config = {
-    // Protects all routes, including api/trpc.
-    // See https://clerk.com/docs/references/nextjs/auth-middleware
-    // for more information about configuring your Middleware
+    // Runs on every route except static files and Next.js internals.
+    // See https://clerk.com/docs/references/nextjs/clerk-middleware
     matcher: ["/((?!.+\\.[\\w]+$|_next).*)", "/", "/(api|trpc)(.*)"],
 };

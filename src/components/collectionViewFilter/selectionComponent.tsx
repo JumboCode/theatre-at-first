@@ -13,8 +13,8 @@ export default function SelectionComponent(props: SelectionProps) {
     const [searchInput, setSearchInput] = useState("");
     const [filteredTags, setFilteredTags] = useState(props.tags);
 
-    const handleSearch = (event: React.ChangeEvent<HTMLInputElement>) => {
-        const input_text: string = event.target.value;
+    const handleSearch = (event: React.InputEvent<HTMLInputElement>) => {
+        const input_text: string = event.currentTarget.value;
         event.preventDefault();
         setSearchInput(input_text);
 

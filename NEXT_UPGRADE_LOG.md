@@ -35,3 +35,68 @@ Guide: https://nextjs.org/docs/app/guides/upgrading/version-14
 Checks: `next build` passes, `next lint` shows the same 3 `<img>` warnings as
 before, `next dev` loads the home page (200). Signed-out requests to
 `/inventory`, `/item/1`, etc. redirect to sign-in (307), same as on 13.
+
+## 14.2.35 -> 15.5.29 (React 18 -> 19, Clerk 4 -> 6)
+
+Guides:
+- https://nextjs.org/docs/app/guides/upgrading/version-15
+- https://react.dev/blog/2024/04/25/react-19-upgrade-guide
+- https://clerk.com/docs/upgrade-guides/core-2/nextjs (Clerk 4 -> 5) and
+  https://clerk.com/docs/upgrade-guides/nextjs/v6
+
+Versions: `next` 15.5.29, `react`/`react-dom` 19.3.1, `eslint-config-next`
+15.5.29, `@types/react`/`@types/react-dom` 19, `@clerk/nextjs` 6.39.10,
+`lucide-react` 0.577.0.
+
+Why Clerk and lucide moved too: Clerk 4 does not support Next 15 or React 19,
+and `lucide-react` 0.365 only declares React <= 18 as a peer. Clerk 6 was
+picked (not 7) to keep this step small; it supports Next 14, 15 and 16.
+
+Breaking changes hit:
+
+1. **`params` is now a Promise** in pages and route handlers. Fixed by the
+   `next-async-request-api` codemod in `src/app/item/[id]/page.tsx`,
+   `src/app/edit/[id]/page.tsx` and `src/app/api/route/[filepath]/route.ts`
+   (`const params = await props.params`).
+2. **Route handler second argument is type-checked.** `GET(_request, _params: {})`
+   in `list-items`, `list-tags` and `list-categories` failed the build
+   ("`{}` is not a valid type for the function's second argument"). The
+   arguments were unused, so they are now `GET()`.
+3. **Clerk `authMiddleware` is gone.** `src/middleware.ts` now uses
+   `clerkMiddleware` + `createRouteMatcher` from `@clerk/nextjs/server`, with
+   the same list of public routes; everything else calls `auth.protect()`.
+   The old `publicRoutes` and `ignoredRoutes` lists were identical, so one
+   matcher covers both.
+4. **React 19 types: `onInput` gets an `InputEvent`, not a `ChangeEvent`.**
+   Three `handleSearch` handlers (`inventory/page.tsx`, `tagDropdown.tsx`,
+   `collectionViewFilter/selectionComponent.tsx`) were retyped to
+   `React.InputEvent<HTMLInputElement>` and read `event.currentTarget.value`.
+   No runtime change.
+
+Behaviour changes to be aware of (nothing fixed here, by design):
+
+- **GET route handlers are no longer cached by default.** `/list-items`,
+  `/list-tags` and `/list-categories` were prerendered at build time on 13/14
+  and refreshed through `revalidatePath`; on 15 they run on every request.
+  Data is always fresh; the cost is one DB query per request. The existing
+  `revalidatePath` calls for these routes are now redundant but harmless.
+- **`/`, `/inventory` and `/item-upload` are now static** in the build output.
+  Clerk 6's `<ClerkProvider>` no longer forces every page to render
+  dynamically. These pages fetch their data client-side, so this is fine.
+- **Signed-out requests to protected routes:** page navigations still redirect
+  to sign-in (307). Non-page requests (e.g. `fetch("/list-items")` while
+  signed out) now get a **404** from `auth.protect()` instead of a redirect.
+- In dev, Clerk 5+ answers the first page load with a 307 "handshake" redirect
+  to the Clerk dev domain and back. Browsers follow it transparently.
+
+Skipped / to revisit:
+
+- `next lint` prints a deprecation notice; it is removed in 16 (handled in the
+  next step).
+- Not checked in a signed-in browser session yet: sign-in, inventory search,
+  item detail/edit, tag editing. Image upload/delete can't be tested locally
+  without the R2 env vars.
+- `aws-sdk` v2 prints an end-of-support warning on every build (pre-existing).
+
+Checks: `next build` passes, `tsc --noEmit` clean, `next lint` shows the same
+3 `<img>` warnings, `next dev` serves the home page (200).

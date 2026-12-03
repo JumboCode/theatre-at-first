@@ -101,8 +101,8 @@ export default function Home() {
         }
     }, [unfiltered]);
 
-    const handleSearch = (event: React.ChangeEvent<HTMLInputElement>) => {
-        const input_text: string = event.target.value;
+    const handleSearch = (event: React.InputEvent<HTMLInputElement>) => {
+        const input_text: string = event.currentTarget.value;
         event.preventDefault();
         setSearchInput(input_text);
         updateSearchResults(input_text, selectedTags, selectedCategories);
