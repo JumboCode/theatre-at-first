@@ -11,7 +11,6 @@ import Footer from "@/components/footer";
 import { items } from "@/db/schema";
 import db from "@/db/drizzle";
 import { eq } from "drizzle-orm";
-import { revalidatePath } from "next/cache";
 import EditButton from "@/components/editButton";
 
 async function getAllTags() {
@@ -25,7 +24,8 @@ async function getAllTags() {
     return allTags;
 }
 
-export default async function Page({ params }: { params: { id: number } }) {
+export default async function Page(props: { params: Promise<{ id: number }> }) {
+    const params = await props.params;
     /*  WHY AM I MAKING A DB QUERY DIRECTLY IN THE COMPONENT?
      *  This component is a server component. That means that none of the code
      *  in this file executes on the client -- it is all executed on the server
@@ -47,8 +47,6 @@ export default async function Page({ params }: { params: { id: number } }) {
             </main>
         );
     }
-
-    revalidatePath(`/edit/${itemData.id}`);
 
     let images: string[];
     if (itemData.imageUrl) {

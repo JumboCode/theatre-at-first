@@ -1,7 +1,7 @@
 import db from "@/db/drizzle";
 import { sortTags } from "@/lib/utils";
 
-export async function GET(_request: Request, _params: {}) {
+export async function GET() {
     let results = await db.query.items.findMany({
         columns: {
             tags: true,
