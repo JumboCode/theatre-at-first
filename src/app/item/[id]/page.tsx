@@ -11,7 +11,6 @@ import Footer from "@/components/footer";
 import { items } from "@/db/schema";
 import db from "@/db/drizzle";
 import { eq } from "drizzle-orm";
-import { revalidatePath } from "next/cache";
 import EditButton from "@/components/editButton";
 
 async function getAllTags() {
@@ -48,8 +47,6 @@ export default async function Page(props: { params: Promise<{ id: number }> }) {
             </main>
         );
     }
-
-    revalidatePath(`/edit/${itemData.id}`);
 
     let images: string[];
     if (itemData.imageUrl) {

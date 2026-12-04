@@ -93,9 +93,9 @@ Skipped / to revisit:
 
 - `next lint` prints a deprecation notice; it is removed in 16 (handled in the
   next step).
-- Not checked in a signed-in browser session yet: sign-in, inventory search,
-  item detail/edit, tag editing. Image upload/delete can't be tested locally
-  without the R2 env vars.
+- Signed-in flows were not checked at this step; see "Fixes after signed-in
+  testing" at the end. Image upload/delete can't be tested locally without
+  the R2 env vars.
 - `aws-sdk` v2 prints an end-of-support warning on every build (pre-existing).
 
 Checks: `next build` passes, `tsc --noEmit` clean, `next lint` shows the same
@@ -155,9 +155,8 @@ Skipped / to revisit:
 - Signed-out, non-page requests to protected routes (e.g. `/list-items`) now
   get a 307 to the Clerk sign-in page again (on 15 they got a 404). Page
   navigations redirect as before.
-- Still not checked in a signed-in browser session: sign-in, inventory
-  search/filter, item detail/edit, tag editing, image upload/delete (the last
-  needs the R2 env vars).
+- Signed-in flows were checked afterwards; see "Fixes after signed-in
+  testing" at the end.
 - `next/image` defaults changed in 16 (`qualities`, `imageSizes`,
   `minimumCacheTTL`, no local-IP sources). We don't set `quality` or use
   query strings on local images, so nothing was needed; item images from R2
@@ -179,3 +178,38 @@ exits 0 (4 warnings), `next dev` serves the home page.
 | eslint | 8.51.0 | 9.39.5 |
 | lucide-react | 0.365.0 | 0.577.0 |
 | @types/react | 18 | 19 |
+
+## Fixes after signed-in testing (on 16.5.0)
+
+Clicking through the app while signed in turned up one break the build did
+not catch, plus one noisy warning.
+
+1. **Item page returned a 500.** `src/app/item/[id]/page.tsx` called
+   `revalidatePath(`/edit/${id}`)` while rendering. Next 16 throws on that
+   ("can't be called during render"). The build missed it because the call
+   only runs when a signed-in user opens an item. Removed the call and its
+   import: the edit page already queries the database on every request, so it
+   had no effect.
+2. **`Invalid DOM property` console errors on the inventory page.** Two SVG
+   icons in `src/components/collectionViewFilter/displayComponent.tsx` used
+   `fill-rule` / `clip-rule`. Renamed to `fillRule` / `clipRule`. This was
+   already on `main`; Next 16's dev overlay just shows it more loudly.
+
+Checked in a signed-in browser on 16.5.0, all working: inventory load,
+search, tag filter, category filter, item page, "Item Not Found" for a
+made-up ID, adding an item (redirects to the new item), tag editing, the edit
+page (save + redirect), deleting an item, and the landing page images.
+
+Still not checked:
+
+- The admin-only Edit and Delete **buttons** (test account is not an admin).
+  The edit page was opened by URL and the delete route was called directly.
+- Image upload and camera capture (needs the R2 env vars).
+- Signing out and back in through the UI.
+
+Existing problem, not from the upgrade:
+
+- `/item/107` crashes ("This page couldn't load"). Its `imageUrl` points at
+  `placehold.co`, and `images.remotePatterns` in `next.config.js` only allows
+  paths like `/image-*.jpeg`. The config is unchanged from `main`. Either fix
+  the test data or loosen the pattern.
